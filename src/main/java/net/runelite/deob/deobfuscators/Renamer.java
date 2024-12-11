@@ -25,6 +25,7 @@
 package net.runelite.deob.deobfuscators;
 
 import java.util.List;
+import java.util.Map;
 
 import net.runelite.asm.ClassFile;
 import net.runelite.asm.ClassGroup;
@@ -33,7 +34,6 @@ import net.runelite.asm.signature.util.VirtualMethods;
 
 import static net.runelite.deob.DeobAnnotations.*;
 import net.runelite.deob.Deobfuscator;
-import net.runelite.deob.util.NameMappings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,9 +41,9 @@ public class Renamer implements Deobfuscator
 {
 	private static final Logger logger = LoggerFactory.getLogger(Renamer.class);
 
-	private final NameMappings mappings;
+	private final Map<net.runelite.asm.pool.Method, String> mappings;
 
-	public Renamer(NameMappings mappings)
+	public Renamer(Map<net.runelite.asm.pool.Method, String> mappings)
 	{
 		this.mappings = mappings;
 	}

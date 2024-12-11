@@ -25,7 +25,6 @@ import net.runelite.asm.signature.Signature;
 import net.runelite.asm.signature.util.VirtualMethods;
 import net.runelite.deob.DeobAnnotations;
 import net.runelite.deob.deobfuscators.Renamer;
-import net.runelite.deob.util.NameMappings;
 
 /**
  * Abstract class meant as the interface of {@link com.openosrs.injector.Injection injection} for injectors
@@ -85,7 +84,7 @@ public abstract class InjectData
 	}
 
 	private void remap() {
-		final var mappings = new NameMappings();
+		Map<net.runelite.asm.pool.Method, String> mappings = new HashMap<>();
 		var nameIndex = 0;
 		for (ClassFile classFile : this.vanilla) {
 			for (Method method : classFile.getMethods()) {
@@ -106,7 +105,7 @@ public abstract class InjectData
 							.getAnnotations().get(DeobAnnotations.OBFUSCATED_NAME);
 					deobAnnotation.setElement("value", mapped);
 					final var renamedName = deobAnnotation.getValueString();
-					mappings.map(virtualMethod.getPoolMethod(), renamedName);
+					mappings.put(virtualMethod.getPoolMethod(), renamedName);
 				}
 			}
 		}
