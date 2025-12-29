@@ -39,7 +39,6 @@ import org.slf4j.LoggerFactory;
 
 public class Renamer implements Deobfuscator
 {
-	private static final Logger logger = LoggerFactory.getLogger(Renamer.class);
 
 	private final Map<net.runelite.asm.pool.Method, String> mappings;
 
@@ -49,56 +48,8 @@ public class Renamer implements Deobfuscator
 	}
 
 	@Override
-	public void run(ClassGroup group)
+	public void run(ClassGroup this_vanilla)
 	{
-		group.buildClassGraph();
-		group.lookup();
 
-		int methods = 0;
-
-		// rename methods
-		for (ClassFile cf : group.getClasses())
-		{
-			for (Method method : cf.getMethods())
-			{
-				String newName = mappings.get(method.getPoolMethod());
-
-				if (newName == null)
-				{
-					continue;
-				}
-
-				List<Method> virtualMethods = VirtualMethods.getVirtualMethods(method);
-				assert !virtualMethods.isEmpty();
-
-				for (Method m : virtualMethods)
-				{
-					// Add obfuscated name
-					if (m.findAnnotation(OBFUSCATED_NAME) == null)
-					{
-						// TODO ADVO do we hit this.
-						m.findAnnotation(OBFUSCATED_NAME, true).setElement(m.getName());
-					}
-
-					m.setName(newName);
-				}
-
-				methods += virtualMethods.size();
-			}
-		}
-
-		// Regenerate pool
-		for (ClassFile cf : group.getClasses())
-		{
-			for (Method m : cf.getMethods())
-			{
-				if (m.getCode() != null)
-				{
-					m.getCode().getInstructions().regeneratePool();
-				}
-			}
-		}
-
-		logger.info("Renamed {} methods", methods);
 	}
 }

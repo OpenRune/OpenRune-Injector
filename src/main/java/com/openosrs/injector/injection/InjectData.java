@@ -13,6 +13,7 @@ import com.openosrs.injector.rsapi.RSApi;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import lombok.Getter;
@@ -24,13 +25,18 @@ import net.runelite.asm.Type;
 import net.runelite.asm.signature.Signature;
 import net.runelite.asm.signature.util.VirtualMethods;
 import net.runelite.deob.DeobAnnotations;
-import net.runelite.deob.deobfuscators.Renamer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import static net.runelite.deob.DeobAnnotations.OBFUSCATED_NAME;
 
 /**
  * Abstract class meant as the interface of {@link com.openosrs.injector.Injection injection} for injectors
  */
 public abstract class InjectData
 {
+	private static final Logger logger = LoggerFactory.getLogger(InjectData.class);
+
 	public static final String CALLBACKS = "net/runelite/api/hooks/Callbacks";
 
 	@Getter
@@ -109,8 +115,56 @@ public abstract class InjectData
 				}
 			}
 		}
-		final var renamer = new Renamer(mappings);
-		renamer.run(this.vanilla);
+
+		this.vanilla.buildClassGraph();
+		this.vanilla.lookup();
+
+		int methods = 0;
+
+		// rename methods
+		for (ClassFile cf : this.vanilla.getClasses())
+		{
+			for (Method method : cf.getMethods())
+			{
+				String newName = mappings.get(method.getPoolMethod());
+
+				if (newName == null)
+				{
+					continue;
+				}
+
+				List<Method> virtualMethods = VirtualMethods.getVirtualMethods(method);
+				assert !virtualMethods.isEmpty();
+
+				for (Method m : virtualMethods)
+				{
+					// Add obfuscated name
+					if (m.findAnnotation(OBFUSCATED_NAME) == null)
+					{
+						// TODO ADVO do we hit this.
+						m.findAnnotation(OBFUSCATED_NAME, true).setElement(m.getName());
+					}
+
+					m.setName(newName);
+				}
+
+				methods += virtualMethods.size();
+			}
+		}
+
+		// Regenerate pool
+		for (ClassFile cf : this.vanilla.getClasses())
+		{
+			for (Method m : cf.getMethods())
+			{
+				if (m.getCode() != null)
+				{
+					m.getCode().getInstructions().regeneratePool();
+				}
+			}
+		}
+
+		logger.info("Renamed {} methods", methods);
 
 		for (ClassFile classFile : this.deobfuscated) {
 			{
